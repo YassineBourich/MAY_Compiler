@@ -5,6 +5,9 @@
 
 typedef enum IROp {
     IR_COPY,
+    IR_COPY_STRUCT,
+    IR_COPY_ARRAY,
+    IR_COPY_STR,
     IR_ITOF,
     IR_NEG,
     IR_NOT,

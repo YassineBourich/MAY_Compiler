@@ -2,6 +2,7 @@
 
 %{
 #include <errno.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -177,16 +178,16 @@ MULTILINE_COMMENT       "/*"([^*]|\*+[^*/])*\*+"/"
 {INT}         {
                   char *end = NULL;
                   errno = 0;
-                  long val = strtol(yytext, &end, 10);
-                  if (errno == ERANGE) {
+                  long long val = strtoll(yytext, &end, 10);
+                  if (errno == ERANGE || val > INT32_MAX || val < INT32_MIN) {
                       fprintf(stderr,
-                              "Lexical error @ %d:%d: integer literal '%s' out of range\n",
+                              "Lexical error @ %d:%d: 32-bit integer literal '%s' out of range\n",
                               yylloc.first_line, yylloc.first_column, yytext);
                       ++frontend_error_count;
                       lexer_last_bad_char = 1;
                       return BAD_CHAR;
                   }
-                  yylval.node = ast_int(val, token_position());
+                  yylval.node = ast_int((long)val, token_position());
                   RETURN_TOKEN(INT);
               }
 

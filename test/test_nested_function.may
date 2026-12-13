@@ -1,0 +1,16 @@
+program test;
+
+int x1 = 9;
+var y1 = 8 - 2;
+
+int add (int a, int b) {
+    int return_number_neg(int x) {
+        return -x;
+    }
+
+    return return_number_neg(-a) + return_number_neg(-b);
+}
+
+print(return_number_neg(7 + (-8)));
+
+print(add(x1 , y1));

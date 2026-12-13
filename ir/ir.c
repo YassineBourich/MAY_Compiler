@@ -9,7 +9,7 @@
 
 typedef struct LoopTarget {
     unsigned break_label;
-    unsigned continue_label; /* 0 if inside switch (only break applies) */
+    unsigned continue_label;
     struct LoopTarget *prev;
 } LoopTarget;
 
@@ -127,6 +127,29 @@ static unsigned current_continue_label(const IRBuilder *b) {
     return 0;
 }
 
+/* Emit a deep copy for value semantics (structs, arrays, strings) or scalar copy. */
+static void emit_copy_value(IRBuilder *b, Operand src, const Type *type, Operand dst, SourcePos pos) {
+    if (type && type->kind == TYPE_STRUCT) {
+        int sz = struct_type_size(type);
+        emit(b->ir, IR_COPY_STRUCT, src, op_int(sz, TYPE_INT), dst, pos);
+    } else if (type && type->kind == TYPE_ARRAY) {
+        emit(b->ir, IR_COPY_ARRAY, src, op_none(), dst, pos);
+    } else if (type && type->kind == TYPE_STRING) {
+        emit(b->ir, IR_COPY_STR, src, op_none(), dst, pos);
+    } else {
+        emit(b->ir, IR_COPY, src, op_none(), dst, pos);
+    }
+}
+
+static Operand make_copy_if_composite(IRBuilder *b, Operand src, const Type *type, SourcePos pos) {
+    if (type && (type->kind == TYPE_STRUCT || type->kind == TYPE_ARRAY || type->kind == TYPE_STRING)) {
+        Operand tmp = fresh_temp(b->ir, type->kind);
+        emit_copy_value(b, src, type, tmp, pos);
+        return tmp;
+    }
+    return src;
+}
+
 /* =========================================================================
  * Expression & Statement Lowering
  * ========================================================================= */
@@ -158,8 +181,6 @@ static IROp ast_op_to_ir(NodeKind kind) {
         case AST_SHIFT_LIFT_LOGICAL:     return IR_SLL;
         case AST_SHIFT_RIGHT_LOGICAL:    return IR_SRL;
         case AST_SHIFT_RIGHT_ARITHMETIC: return IR_SRA;
-        case AST_AND:                    return IR_AND;
-        case AST_OR:                     return IR_OR;
         case AST_XOR:                    return IR_XOR;
         case AST_EQ:                     return IR_EQ;
         case AST_NE:                     return IR_NE;
@@ -196,14 +217,15 @@ static Operand gen_func_call(IRBuilder *b, const AstNode *node) {
         return apply_cast_if_needed(b, node, tmp);
     }
 
-    /* Evaluate arguments first so nested calls don't clobber parameter slots */
     int argc = 0;
     for (const AstNode *a = args; a; a = a->next) ++argc;
 
     Operand *arg_vals = argc > 0 ? xcalloc((size_t)argc, sizeof *arg_vals) : NULL;
     int idx = 0;
     for (const AstNode *a = args; a; a = a->next) {
-        arg_vals[idx++] = gen_expr(b, a->left);
+        Operand v = gen_expr(b, a->left);
+        /* Value semantics: pass composites by copy */
+        arg_vals[idx++] = make_copy_if_composite(b, v, a->left->inferred_type, a->pos);
     }
     for (int i = 0; i < argc; ++i) {
         emit(b->ir, IR_PARAM, arg_vals[i], op_int(i, TYPE_INT), op_none(), node->pos);
@@ -266,6 +288,34 @@ static Operand gen_expr_raw(IRBuilder *b, const AstNode *node) {
             return res;
         }
 
+        /* Short-circuit && */
+        case AST_AND: {
+            unsigned end_lbl = fresh_label(b->ir);
+            Operand res = fresh_temp(b->ir, TYPE_BOOL);
+            emit(b->ir, IR_COPY, op_int(0, TYPE_BOOL), op_none(), res, node->pos);
+            Operand l = gen_expr(b, node->left);
+            emit(b->ir, IR_BRANCH_FALSE, l, op_none(), op_label(end_lbl), node->pos);
+            Operand r = gen_expr(b, node->right);
+            emit(b->ir, IR_BRANCH_FALSE, r, op_none(), op_label(end_lbl), node->pos);
+            emit(b->ir, IR_COPY, op_int(1, TYPE_BOOL), op_none(), res, node->pos);
+            emit(b->ir, IR_LABEL, op_none(), op_none(), op_label(end_lbl), node->pos);
+            return res;
+        }
+
+        /* Short-circuit || */
+        case AST_OR: {
+            unsigned end_lbl = fresh_label(b->ir);
+            Operand res = fresh_temp(b->ir, TYPE_BOOL);
+            emit(b->ir, IR_COPY, op_int(1, TYPE_BOOL), op_none(), res, node->pos);
+            Operand l = gen_expr(b, node->left);
+            emit(b->ir, IR_BRANCH_TRUE, l, op_none(), op_label(end_lbl), node->pos);
+            Operand r = gen_expr(b, node->right);
+            emit(b->ir, IR_BRANCH_TRUE, r, op_none(), op_label(end_lbl), node->pos);
+            emit(b->ir, IR_COPY, op_int(0, TYPE_BOOL), op_none(), res, node->pos);
+            emit(b->ir, IR_LABEL, op_none(), op_none(), op_label(end_lbl), node->pos);
+            return res;
+        }
+
         case AST_ADDITION:
         case AST_SUBTRACTION:
         case AST_MUL:
@@ -278,8 +328,6 @@ static Operand gen_expr_raw(IRBuilder *b, const AstNode *node) {
         case AST_SHIFT_LIFT_LOGICAL:
         case AST_SHIFT_RIGHT_LOGICAL:
         case AST_SHIFT_RIGHT_ARITHMETIC:
-        case AST_AND:
-        case AST_OR:
         case AST_XOR:
         case AST_EQ:
         case AST_NE:
@@ -298,15 +346,17 @@ static Operand gen_expr_raw(IRBuilder *b, const AstNode *node) {
         case AST_FUNC_CALL:
             return gen_func_call(b, node);
 
+        /* Array layout: word 0 = element count, words 1..count = elements */
         case AST_ARRAY_INITIALIZATION: {
             int count = 0;
             for (const AstNode *e = node->left; e; e = e->next) ++count;
             Operand base = fresh_temp(b->ir, TYPE_ARRAY);
-            emit(b->ir, IR_ALLOC, op_int(count * 4, TYPE_INT), op_none(), base, node->pos);
+            emit(b->ir, IR_ALLOC, op_int((count + 1) * 4, TYPE_INT), op_none(), base, node->pos);
+            emit(b->ir, IR_STORE, base, op_int(0, TYPE_INT), op_int(count, TYPE_INT), node->pos);
             int idx = 0;
             for (const AstNode *e = node->left; e; e = e->next) {
                 Operand val = gen_expr(b, e);
-                emit(b->ir, IR_STORE, base, op_int(idx * 4, TYPE_INT), val, e->pos);
+                emit(b->ir, IR_STORE, base, op_int((idx + 1) * 4, TYPE_INT), val, e->pos);
                 ++idx;
             }
             return base;
@@ -317,8 +367,10 @@ static Operand gen_expr_raw(IRBuilder *b, const AstNode *node) {
             Operand idx = gen_expr(b, node->right);
             Operand off = fresh_temp(b->ir, TYPE_INT);
             emit(b->ir, IR_MUL, idx, op_int(4, TYPE_INT), off, node->pos);
+            Operand off_hdr = fresh_temp(b->ir, TYPE_INT);
+            emit(b->ir, IR_ADD, off, op_int(4, TYPE_INT), off_hdr, node->pos);
             Operand addr = fresh_temp(b->ir, TYPE_INT);
-            emit(b->ir, IR_ADD, base, off, addr, node->pos);
+            emit(b->ir, IR_ADD, base, off_hdr, addr, node->pos);
             TypeKind elem_tk = node->inferred_type ? node->inferred_type->kind : TYPE_INT;
             Operand res = fresh_temp(b->ir, elem_tk);
             emit(b->ir, IR_LOAD, addr, op_int(0, TYPE_INT), res, node->pos);
@@ -333,6 +385,7 @@ static Operand gen_expr_raw(IRBuilder *b, const AstNode *node) {
             const AstNode *v = node->right;
             while (f && v) {
                 Operand val = gen_expr(b, v);
+                val = make_copy_if_composite(b, val, f->type, v->pos);
                 emit(b->ir, IR_STORE, base, op_int(f->offset, TYPE_INT), val, v->pos);
                 f = f->next;
                 v = v->next;
@@ -390,11 +443,20 @@ static void gen_stmt(IRBuilder *b, const AstNode *node) {
 
     switch (node->kind) {
         case AST_DECLARATION:
-            /* Zero-initialize declared variables */
             if (node->binding) {
                 Operand dst = op_symbol(node->binding);
-                Operand z = (dst.type_kind == TYPE_FLOAT) ? op_float(0.0) : op_int(0, dst.type_kind);
-                emit(b->ir, IR_COPY, z, op_none(), dst, node->pos);
+                if (node->binding->type && node->binding->type->kind == TYPE_STRUCT) {
+                    int sz = struct_type_size(node->binding->type);
+                    Operand tmp = fresh_temp(b->ir, TYPE_STRUCT);
+                    emit(b->ir, IR_ALLOC, op_int(sz, TYPE_INT), op_none(), tmp, node->pos);
+                    for (int off = 0; off < sz; off += 4) {
+                        emit(b->ir, IR_STORE, tmp, op_int(off, TYPE_INT), op_int(0, TYPE_INT), node->pos);
+                    }
+                    emit(b->ir, IR_COPY, tmp, op_none(), dst, node->pos);
+                } else {
+                    Operand z = (dst.type_kind == TYPE_FLOAT) ? op_float(0.0) : op_int(0, dst.type_kind);
+                    emit(b->ir, IR_COPY, z, op_none(), dst, node->pos);
+                }
             }
             break;
 
@@ -404,14 +466,43 @@ static void gen_stmt(IRBuilder *b, const AstNode *node) {
         case AST_CONST_INIT_IMPLICIT: {
             Operand val = gen_expr(b, node->right);
             Operand dst = op_symbol(node->binding);
-            emit(b->ir, IR_COPY, val, op_none(), dst, node->pos);
+            emit_copy_value(b, val, node->binding->type, dst, node->pos);
             break;
         }
 
         case AST_ASSIGN: {
-            Operand val = gen_expr(b, node->right);
-            Operand dst = op_symbol(node->binding);
-            emit(b->ir, IR_COPY, val, op_none(), dst, node->pos);
+            const AstNode *lhs = node->left;
+            if (lhs->kind == AST_ARRAY_ACCESS) {
+                Operand base = gen_expr(b, lhs->left);
+                Operand idx = gen_expr(b, lhs->right);
+                Operand off = fresh_temp(b->ir, TYPE_INT);
+                emit(b->ir, IR_MUL, idx, op_int(4, TYPE_INT), off, lhs->pos);
+                Operand off_hdr = fresh_temp(b->ir, TYPE_INT);
+                emit(b->ir, IR_ADD, off, op_int(4, TYPE_INT), off_hdr, lhs->pos);
+                Operand addr = fresh_temp(b->ir, TYPE_INT);
+                emit(b->ir, IR_ADD, base, off_hdr, addr, lhs->pos);
+                Operand val = gen_expr(b, node->right);
+                val = make_copy_if_composite(b, val, lhs->inferred_type, node->pos);
+                emit(b->ir, IR_STORE, addr, op_int(0, TYPE_INT), val, node->pos);
+            } else if (lhs->kind == AST_ATTRIBUTE_ACCESS) {
+                Operand base = gen_expr(b, lhs->left);
+                int offset = 0;
+                if (lhs->left->inferred_type && lhs->left->inferred_type->fields) {
+                    for (StructField *f = lhs->left->inferred_type->fields; f; f = f->next) {
+                        if (strcmp(f->name, lhs->right->name) == 0) {
+                            offset = f->offset;
+                            break;
+                        }
+                    }
+                }
+                Operand val = gen_expr(b, node->right);
+                val = make_copy_if_composite(b, val, lhs->inferred_type, node->pos);
+                emit(b->ir, IR_STORE, base, op_int(offset, TYPE_INT), val, node->pos);
+            } else {
+                Operand val = gen_expr(b, node->right);
+                Operand dst = op_symbol(node->binding);
+                emit_copy_value(b, val, node->binding->type, dst, node->pos);
+            }
             break;
         }
 
@@ -489,7 +580,6 @@ static void gen_stmt(IRBuilder *b, const AstNode *node) {
             unsigned end_lbl = fresh_label(b->ir);
             push_loop(b, end_lbl, 0);
 
-            /* Count cases to assign labels */
             int case_count = 0;
             for (const AstNode *c = node->right; c; c = c->next) ++case_count;
             unsigned *labels = case_count > 0 ? xcalloc((size_t)case_count, sizeof *labels) : NULL;
@@ -598,14 +688,18 @@ static void gen_stmt(IRBuilder *b, const AstNode *node) {
         }
 
         case AST_RETURN: {
-            Operand v = node->left ? gen_expr(b, node->left) : op_none();
-            emit(b->ir, IR_RETURN, v, op_none(), op_none(), node->pos);
+            if (node->left) {
+                Operand v = gen_expr(b, node->left);
+                v = make_copy_if_composite(b, v, node->left->inferred_type, node->pos);
+                emit(b->ir, IR_RETURN, v, op_none(), op_none(), node->pos);
+            } else {
+                emit(b->ir, IR_RETURN, op_none(), op_none(), op_none(), node->pos);
+            }
             break;
         }
 
         case AST_FUNC_DECL:
         case AST_STRUCT_DECLARATION:
-            /* Function bodies are emitted in a separate pass; structs have no runtime code */
             break;
 
         default:
@@ -619,15 +713,54 @@ static void gen_stmt_list(IRBuilder *b, const AstNode *list) {
     }
 }
 
-static void gen_functions(IRBuilder *b, const AstNode *list) {
+/* Recursively find and emit all function declarations (including nested ones). */
+static void gen_functions_in_stmt(IRBuilder *b, const AstNode *s);
+
+static void gen_functions_in_list(IRBuilder *b, const AstNode *list) {
     for (const AstNode *s = list; s; s = s->next) {
-        if (s->kind == AST_FUNC_DECL && s->binding) {
-            emit(b->ir, IR_FUNC_BEGIN, op_func(s->binding), op_none(), op_none(), s->pos);
-            b->in_function = 1;
-            gen_stmt_list(b, s->right->left);
-            b->in_function = 0;
-            emit(b->ir, IR_FUNC_END, op_func(s->binding), op_none(), op_none(), s->pos);
-        }
+        gen_functions_in_stmt(b, s);
+    }
+}
+
+static void gen_functions_in_stmt(IRBuilder *b, const AstNode *s) {
+    if (!s) return;
+    switch (s->kind) {
+        case AST_FUNC_DECL:
+            if (s->binding) {
+                /* Emit any nested functions inside this function's body first or after */
+                gen_functions_in_list(b, s->right->left);
+                emit(b->ir, IR_FUNC_BEGIN, op_func(s->binding), op_none(), op_none(), s->pos);
+                b->in_function = 1;
+                gen_stmt_list(b, s->right->left);
+                b->in_function = 0;
+                emit(b->ir, IR_FUNC_END, op_func(s->binding), op_none(), op_none(), s->pos);
+            }
+            break;
+        case AST_BLOCK:
+            gen_functions_in_list(b, s->left);
+            break;
+        case AST_IF_STATEMENT:
+            if (s->left) gen_functions_in_stmt(b, s->left->right);
+            for (const AstNode *br = s->right; br; br = br->next) {
+                if (br->kind == AST_RAW_IF) gen_functions_in_stmt(b, br->right);
+                else if (br->kind == AST_ELSE_BLOCK) gen_functions_in_stmt(b, br->left);
+            }
+            break;
+        case AST_FOR:
+        case AST_WHILE:
+            gen_functions_in_stmt(b, s->right);
+            break;
+        case AST_DO_WHILE:
+            gen_functions_in_stmt(b, s->left);
+            break;
+        case AST_SWITCH:
+            for (const AstNode *c = s->right; c; c = c->next) {
+                if (c->kind == AST_SWITCH_CASE) gen_functions_in_list(b, c->right);
+                else if (c->kind == AST_SWITCH_DEFAULT) gen_functions_in_list(b, c->left);
+            }
+            break;
+        default:
+            break;
     }
 }
 
@@ -640,10 +773,8 @@ int ir_generate(const AstNode *program, IRProgram *ir) {
 
     IRBuilder builder = { .ir = ir, .loop_stack = NULL, .in_function = 0 };
 
-    /* Top-level main body */
     gen_stmt_list(&builder, program->left);
-    /* User-defined functions */
-    gen_functions(&builder, program->left);
+    gen_functions_in_list(&builder, program->left);
     return 0;
 }
 
@@ -654,6 +785,9 @@ int ir_generate(const AstNode *program, IRProgram *ir) {
 static const char *ir_op_name(IROp op) {
     switch (op) {
         case IR_COPY:         return "COPY";
+        case IR_COPY_STRUCT:  return "COPY_STRUCT";
+        case IR_COPY_ARRAY:   return "COPY_ARRAY";
+        case IR_COPY_STR:     return "COPY_STR";
         case IR_ITOF:         return "ITOF";
         case IR_NEG:          return "NEG";
         case IR_NOT:          return "NOT";
@@ -714,7 +848,7 @@ static void print_operand(Operand o) {
 void ir_dump(const IRProgram *ir) {
     puts("=== Quadruple IR (op, op1, op2, result) ===");
     for (const IRInstr *i = ir->head; i; i = i->next) {
-        printf("  (%-10s, ", ir_op_name(i->op));
+        printf("  (%-11s, ", ir_op_name(i->op));
         print_operand(i->op1);
         printf(", ");
         print_operand(i->op2);

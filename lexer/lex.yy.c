@@ -546,6 +546,7 @@ char *yytext;
 #define YY_NO_INPUT 1
 #line 4 "lexer/may_lexer.l"
 #include <errno.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -616,8 +617,8 @@ static char *unescape_string(const char *raw, int raw_len) {
 }
 
 #define RETURN_TOKEN(kind) do { lexer_last_bad_char = 0; return (kind); } while (0)
-#line 619 "lexer/lex.yy.c"
 #line 620 "lexer/lex.yy.c"
+#line 621 "lexer/lex.yy.c"
 
 #define INITIAL 0
 
@@ -832,12 +833,12 @@ YY_DECL
 		}
 
 	{
-#line 92 "lexer/may_lexer.l"
+#line 93 "lexer/may_lexer.l"
 
 
-#line 95 "lexer/may_lexer.l"
+#line 96 "lexer/may_lexer.l"
     /* ________ Keywords ________ */
-#line 840 "lexer/lex.yy.c"
+#line 841 "lexer/lex.yy.c"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -896,332 +897,332 @@ do_action:	/* This label is used only to access EOF actions. */
 
 case 1:
 YY_RULE_SETUP
-#line 96 "lexer/may_lexer.l"
+#line 97 "lexer/may_lexer.l"
 { RETURN_TOKEN(BREAK); }
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
-#line 97 "lexer/may_lexer.l"
+#line 98 "lexer/may_lexer.l"
 { RETURN_TOKEN(CASE); }
 	YY_BREAK
 case 3:
 YY_RULE_SETUP
-#line 98 "lexer/may_lexer.l"
+#line 99 "lexer/may_lexer.l"
 { RETURN_TOKEN(CONST); }
 	YY_BREAK
 case 4:
 YY_RULE_SETUP
-#line 99 "lexer/may_lexer.l"
+#line 100 "lexer/may_lexer.l"
 { RETURN_TOKEN(CONTINUE); }
 	YY_BREAK
 case 5:
 YY_RULE_SETUP
-#line 100 "lexer/may_lexer.l"
+#line 101 "lexer/may_lexer.l"
 { RETURN_TOKEN(DEFAULT); }
 	YY_BREAK
 case 6:
 YY_RULE_SETUP
-#line 101 "lexer/may_lexer.l"
+#line 102 "lexer/may_lexer.l"
 { RETURN_TOKEN(DO); }
 	YY_BREAK
 case 7:
 YY_RULE_SETUP
-#line 102 "lexer/may_lexer.l"
+#line 103 "lexer/may_lexer.l"
 { RETURN_TOKEN(ELSE); }
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
-#line 103 "lexer/may_lexer.l"
+#line 104 "lexer/may_lexer.l"
 { RETURN_TOKEN(FOR); }
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 104 "lexer/may_lexer.l"
+#line 105 "lexer/may_lexer.l"
 { RETURN_TOKEN(IF); }
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 105 "lexer/may_lexer.l"
+#line 106 "lexer/may_lexer.l"
 { RETURN_TOKEN(PROGRAM); }
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
-#line 106 "lexer/may_lexer.l"
+#line 107 "lexer/may_lexer.l"
 { RETURN_TOKEN(RETURN); }
 	YY_BREAK
 case 12:
 YY_RULE_SETUP
-#line 107 "lexer/may_lexer.l"
+#line 108 "lexer/may_lexer.l"
 { RETURN_TOKEN(STRUCT); }
 	YY_BREAK
 case 13:
 YY_RULE_SETUP
-#line 108 "lexer/may_lexer.l"
+#line 109 "lexer/may_lexer.l"
 { RETURN_TOKEN(SWITCH); }
 	YY_BREAK
 case 14:
 YY_RULE_SETUP
-#line 109 "lexer/may_lexer.l"
+#line 110 "lexer/may_lexer.l"
 { RETURN_TOKEN(VAR); }
 	YY_BREAK
 case 15:
 YY_RULE_SETUP
-#line 110 "lexer/may_lexer.l"
+#line 111 "lexer/may_lexer.l"
 { RETURN_TOKEN(WHILE); }
 	YY_BREAK
 /* ________ Boolean Operators ________ */
 case 16:
 YY_RULE_SETUP
-#line 113 "lexer/may_lexer.l"
+#line 114 "lexer/may_lexer.l"
 { RETURN_TOKEN(AND_ASSIGN); }
 	YY_BREAK
 case 17:
 YY_RULE_SETUP
-#line 114 "lexer/may_lexer.l"
+#line 115 "lexer/may_lexer.l"
 { RETURN_TOKEN(OR_ASSIGN); }
 	YY_BREAK
 case 18:
 YY_RULE_SETUP
-#line 115 "lexer/may_lexer.l"
+#line 116 "lexer/may_lexer.l"
 { RETURN_TOKEN(XOR_ASSIGN); }
 	YY_BREAK
 case 19:
 YY_RULE_SETUP
-#line 116 "lexer/may_lexer.l"
+#line 117 "lexer/may_lexer.l"
 { RETURN_TOKEN(AND); }
 	YY_BREAK
 case 20:
 YY_RULE_SETUP
-#line 117 "lexer/may_lexer.l"
+#line 118 "lexer/may_lexer.l"
 { RETURN_TOKEN(OR); }
 	YY_BREAK
 case 21:
 YY_RULE_SETUP
-#line 118 "lexer/may_lexer.l"
+#line 119 "lexer/may_lexer.l"
 { RETURN_TOKEN(XOR); }
 	YY_BREAK
 case 22:
 YY_RULE_SETUP
-#line 119 "lexer/may_lexer.l"
+#line 120 "lexer/may_lexer.l"
 { RETURN_TOKEN(NOT); }
 	YY_BREAK
 /* ________ Bitwise Operators ________ */
 case 23:
 YY_RULE_SETUP
-#line 122 "lexer/may_lexer.l"
+#line 123 "lexer/may_lexer.l"
 { RETURN_TOKEN(CLEAR_ASSIGN); }
 	YY_BREAK
 case 24:
 YY_RULE_SETUP
-#line 123 "lexer/may_lexer.l"
+#line 124 "lexer/may_lexer.l"
 { RETURN_TOKEN(BIT_CLEAR); }
 	YY_BREAK
 case 25:
 YY_RULE_SETUP
-#line 124 "lexer/may_lexer.l"
+#line 125 "lexer/may_lexer.l"
 { RETURN_TOKEN(SLL_ASSIGN); }
 	YY_BREAK
 case 26:
 YY_RULE_SETUP
-#line 125 "lexer/may_lexer.l"
+#line 126 "lexer/may_lexer.l"
 { RETURN_TOKEN(SRL_ASSIGN); }
 	YY_BREAK
 case 27:
 YY_RULE_SETUP
-#line 126 "lexer/may_lexer.l"
+#line 127 "lexer/may_lexer.l"
 { RETURN_TOKEN(SRA_ASSIGN); }
 	YY_BREAK
 case 28:
 YY_RULE_SETUP
-#line 127 "lexer/may_lexer.l"
+#line 128 "lexer/may_lexer.l"
 { RETURN_TOKEN(SRA); }
 	YY_BREAK
 case 29:
 YY_RULE_SETUP
-#line 128 "lexer/may_lexer.l"
+#line 129 "lexer/may_lexer.l"
 { RETURN_TOKEN(SLL); }
 	YY_BREAK
 case 30:
 YY_RULE_SETUP
-#line 129 "lexer/may_lexer.l"
+#line 130 "lexer/may_lexer.l"
 { RETURN_TOKEN(SRL); }
 	YY_BREAK
 case 31:
 YY_RULE_SETUP
-#line 130 "lexer/may_lexer.l"
+#line 131 "lexer/may_lexer.l"
 { RETURN_TOKEN(BITWISE_AND); }
 	YY_BREAK
 case 32:
 YY_RULE_SETUP
-#line 131 "lexer/may_lexer.l"
+#line 132 "lexer/may_lexer.l"
 { RETURN_TOKEN(BITWISE_OR); }
 	YY_BREAK
 case 33:
 YY_RULE_SETUP
-#line 132 "lexer/may_lexer.l"
+#line 133 "lexer/may_lexer.l"
 { RETURN_TOKEN(BITWISE_XOR); }
 	YY_BREAK
 case 34:
 YY_RULE_SETUP
-#line 133 "lexer/may_lexer.l"
+#line 134 "lexer/may_lexer.l"
 { RETURN_TOKEN(BITWISE_NOT); }
 	YY_BREAK
 /* ________ Comparison Operators ________ */
 case 35:
 YY_RULE_SETUP
-#line 136 "lexer/may_lexer.l"
+#line 137 "lexer/may_lexer.l"
 { RETURN_TOKEN(EQ); }
 	YY_BREAK
 case 36:
 YY_RULE_SETUP
-#line 137 "lexer/may_lexer.l"
+#line 138 "lexer/may_lexer.l"
 { RETURN_TOKEN(NE); }
 	YY_BREAK
 case 37:
 YY_RULE_SETUP
-#line 138 "lexer/may_lexer.l"
+#line 139 "lexer/may_lexer.l"
 { RETURN_TOKEN(LE); }
 	YY_BREAK
 case 38:
 YY_RULE_SETUP
-#line 139 "lexer/may_lexer.l"
+#line 140 "lexer/may_lexer.l"
 { RETURN_TOKEN(GE); }
 	YY_BREAK
 case 39:
 YY_RULE_SETUP
-#line 140 "lexer/may_lexer.l"
+#line 141 "lexer/may_lexer.l"
 { RETURN_TOKEN(ASSIGN); }
 	YY_BREAK
 case 40:
 YY_RULE_SETUP
-#line 141 "lexer/may_lexer.l"
+#line 142 "lexer/may_lexer.l"
 { RETURN_TOKEN(LT); }
 	YY_BREAK
 case 41:
 YY_RULE_SETUP
-#line 142 "lexer/may_lexer.l"
+#line 143 "lexer/may_lexer.l"
 { RETURN_TOKEN(GT); }
 	YY_BREAK
 /* ________ Arithmetic Operators ________ */
 case 42:
 YY_RULE_SETUP
-#line 145 "lexer/may_lexer.l"
+#line 146 "lexer/may_lexer.l"
 { RETURN_TOKEN(INCREMENT); }
 	YY_BREAK
 case 43:
 YY_RULE_SETUP
-#line 146 "lexer/may_lexer.l"
+#line 147 "lexer/may_lexer.l"
 { RETURN_TOKEN(DECREMENT); }
 	YY_BREAK
 case 44:
 YY_RULE_SETUP
-#line 147 "lexer/may_lexer.l"
+#line 148 "lexer/may_lexer.l"
 { RETURN_TOKEN(PLUS_ASSIGN); }
 	YY_BREAK
 case 45:
 YY_RULE_SETUP
-#line 148 "lexer/may_lexer.l"
+#line 149 "lexer/may_lexer.l"
 { RETURN_TOKEN(MINUS_ASSIGN); }
 	YY_BREAK
 case 46:
 YY_RULE_SETUP
-#line 149 "lexer/may_lexer.l"
+#line 150 "lexer/may_lexer.l"
 { RETURN_TOKEN(STAR_ASSIGN); }
 	YY_BREAK
 case 47:
 YY_RULE_SETUP
-#line 150 "lexer/may_lexer.l"
+#line 151 "lexer/may_lexer.l"
 { RETURN_TOKEN(SLASH_ASSIGN); }
 	YY_BREAK
 case 48:
 YY_RULE_SETUP
-#line 151 "lexer/may_lexer.l"
+#line 152 "lexer/may_lexer.l"
 { RETURN_TOKEN(MOD_ASSIGN); }
 	YY_BREAK
 case 49:
 YY_RULE_SETUP
-#line 152 "lexer/may_lexer.l"
+#line 153 "lexer/may_lexer.l"
 { RETURN_TOKEN(PLUS); }
 	YY_BREAK
 case 50:
 YY_RULE_SETUP
-#line 153 "lexer/may_lexer.l"
+#line 154 "lexer/may_lexer.l"
 { RETURN_TOKEN(MINUS); }
 	YY_BREAK
 case 51:
 YY_RULE_SETUP
-#line 154 "lexer/may_lexer.l"
+#line 155 "lexer/may_lexer.l"
 { RETURN_TOKEN(STAR); }
 	YY_BREAK
 case 52:
 YY_RULE_SETUP
-#line 155 "lexer/may_lexer.l"
+#line 156 "lexer/may_lexer.l"
 { RETURN_TOKEN(SLASH); }
 	YY_BREAK
 case 53:
 YY_RULE_SETUP
-#line 156 "lexer/may_lexer.l"
+#line 157 "lexer/may_lexer.l"
 { RETURN_TOKEN(MOD); }
 	YY_BREAK
 /* ________ Parentheses and Punctuation ________ */
 case 54:
 YY_RULE_SETUP
-#line 159 "lexer/may_lexer.l"
+#line 160 "lexer/may_lexer.l"
 { RETURN_TOKEN(LPAREN); }
 	YY_BREAK
 case 55:
 YY_RULE_SETUP
-#line 160 "lexer/may_lexer.l"
+#line 161 "lexer/may_lexer.l"
 { RETURN_TOKEN(RPAREN); }
 	YY_BREAK
 case 56:
 YY_RULE_SETUP
-#line 161 "lexer/may_lexer.l"
+#line 162 "lexer/may_lexer.l"
 { RETURN_TOKEN(LBRACKET); }
 	YY_BREAK
 case 57:
 YY_RULE_SETUP
-#line 162 "lexer/may_lexer.l"
+#line 163 "lexer/may_lexer.l"
 { RETURN_TOKEN(RBRACKET); }
 	YY_BREAK
 case 58:
 YY_RULE_SETUP
-#line 163 "lexer/may_lexer.l"
+#line 164 "lexer/may_lexer.l"
 { RETURN_TOKEN(LBRACE); }
 	YY_BREAK
 case 59:
 YY_RULE_SETUP
-#line 164 "lexer/may_lexer.l"
+#line 165 "lexer/may_lexer.l"
 { RETURN_TOKEN(RBRACE); }
 	YY_BREAK
 case 60:
 YY_RULE_SETUP
-#line 165 "lexer/may_lexer.l"
+#line 166 "lexer/may_lexer.l"
 { RETURN_TOKEN(COMMA); }
 	YY_BREAK
 case 61:
 YY_RULE_SETUP
-#line 166 "lexer/may_lexer.l"
+#line 167 "lexer/may_lexer.l"
 { RETURN_TOKEN(ELLIPSIS); }
 	YY_BREAK
 case 62:
 YY_RULE_SETUP
-#line 167 "lexer/may_lexer.l"
+#line 168 "lexer/may_lexer.l"
 { RETURN_TOKEN(DOT); }
 	YY_BREAK
 case 63:
 YY_RULE_SETUP
-#line 168 "lexer/may_lexer.l"
+#line 169 "lexer/may_lexer.l"
 { RETURN_TOKEN(COLON); }
 	YY_BREAK
 case 64:
 YY_RULE_SETUP
-#line 169 "lexer/may_lexer.l"
+#line 170 "lexer/may_lexer.l"
 { RETURN_TOKEN(SEMI); }
 	YY_BREAK
 case 65:
 YY_RULE_SETUP
-#line 171 "lexer/may_lexer.l"
+#line 172 "lexer/may_lexer.l"
 {
                   char *end = NULL;
                   double val = strtod(yytext, &end);
@@ -1231,26 +1232,26 @@ YY_RULE_SETUP
 	YY_BREAK
 case 66:
 YY_RULE_SETUP
-#line 178 "lexer/may_lexer.l"
+#line 179 "lexer/may_lexer.l"
 {
                   char *end = NULL;
                   errno = 0;
-                  long val = strtol(yytext, &end, 10);
-                  if (errno == ERANGE) {
+                  long long val = strtoll(yytext, &end, 10);
+                  if (errno == ERANGE || val > INT32_MAX || val < INT32_MIN) {
                       fprintf(stderr,
-                              "Lexical error @ %d:%d: integer literal '%s' out of range\n",
+                              "Lexical error @ %d:%d: 32-bit integer literal '%s' out of range\n",
                               yylloc.first_line, yylloc.first_column, yytext);
                       ++frontend_error_count;
                       lexer_last_bad_char = 1;
                       return BAD_CHAR;
                   }
-                  yylval.node = ast_int(val, token_position());
+                  yylval.node = ast_int((long)val, token_position());
                   RETURN_TOKEN(INT);
               }
 	YY_BREAK
 case 67:
 YY_RULE_SETUP
-#line 194 "lexer/may_lexer.l"
+#line 195 "lexer/may_lexer.l"
 {
                   char *clean = unescape_string(yytext + 1, yyleng - 2);
                   yylval.node = ast_string(clean, token_position());
@@ -1260,7 +1261,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 68:
 YY_RULE_SETUP
-#line 201 "lexer/may_lexer.l"
+#line 202 "lexer/may_lexer.l"
 {
                   int consumed = 0;
                   char c = unescape_char(yytext + 1, &consumed);
@@ -1271,7 +1272,7 @@ YY_RULE_SETUP
 case 69:
 /* rule 69 can match eol */
 YY_RULE_SETUP
-#line 208 "lexer/may_lexer.l"
+#line 209 "lexer/may_lexer.l"
 {
                   char *clean = malloc((size_t)(yyleng - 1));
                   if (!clean) {
@@ -1287,7 +1288,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 70:
 YY_RULE_SETUP
-#line 221 "lexer/may_lexer.l"
+#line 222 "lexer/may_lexer.l"
 {
                   yylval.node = ast_id(yytext, token_position());
                   RETURN_TOKEN(ID);
@@ -1295,29 +1296,29 @@ YY_RULE_SETUP
 	YY_BREAK
 case 71:
 YY_RULE_SETUP
-#line 226 "lexer/may_lexer.l"
+#line 227 "lexer/may_lexer.l"
 { /* ignored */ }
 	YY_BREAK
 case 72:
 /* rule 72 can match eol */
 YY_RULE_SETUP
-#line 227 "lexer/may_lexer.l"
+#line 228 "lexer/may_lexer.l"
 { /* ignored; YY_USER_ACTION updates line/column */ }
 	YY_BREAK
 case 73:
 YY_RULE_SETUP
-#line 228 "lexer/may_lexer.l"
+#line 229 "lexer/may_lexer.l"
 { /* ignored */ }
 	YY_BREAK
 case 74:
 /* rule 74 can match eol */
 YY_RULE_SETUP
-#line 229 "lexer/may_lexer.l"
+#line 230 "lexer/may_lexer.l"
 { /* ignored; YY_USER_ACTION updates line/column */ }
 	YY_BREAK
 case 75:
 YY_RULE_SETUP
-#line 231 "lexer/may_lexer.l"
+#line 232 "lexer/may_lexer.l"
 {
                   fprintf(stderr,
                           "Lexical error @ %d:%d: unexpected character '%s'\n",
@@ -1328,7 +1329,7 @@ YY_RULE_SETUP
               }
 	YY_BREAK
 case YY_STATE_EOF(INITIAL):
-#line 240 "lexer/may_lexer.l"
+#line 241 "lexer/may_lexer.l"
 {
                   yylloc.first_line = yylloc.last_line = current_line;
                   yylloc.first_column = yylloc.last_column = current_column;
@@ -1337,10 +1338,10 @@ case YY_STATE_EOF(INITIAL):
 	YY_BREAK
 case 76:
 YY_RULE_SETUP
-#line 246 "lexer/may_lexer.l"
+#line 247 "lexer/may_lexer.l"
 YY_FATAL_ERROR( "flex scanner jammed" );
 	YY_BREAK
-#line 1343 "lexer/lex.yy.c"
+#line 1344 "lexer/lex.yy.c"
 
 	case YY_END_OF_BUFFER:
 		{
@@ -2306,6 +2307,6 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 246 "lexer/may_lexer.l"
+#line 247 "lexer/may_lexer.l"
 
 

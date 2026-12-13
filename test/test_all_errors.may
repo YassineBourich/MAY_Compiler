@@ -1,0 +1,32 @@
+program all_errors;
+
+int add(int a, int b) {
+    return a + b;
+}
+
+string add(string a, string b) {
+    return a;
+}
+
+int missing_ret(int x) {
+    if (x > 0) {
+        return 1;
+    }
+}
+
+var bad_lex = 2 @ 3;
+var bad_syn = ;
+var bad_call = add(1.5, 2);
+
+var arr = [1, 2, 3];
+var oob = arr[5];
+
+int sw_v = 1;
+switch (sw_v) {
+    case 1:
+        print(1);
+    case 1:
+        print(2);
+    case sw_v:
+        print(3);
+}

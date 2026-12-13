@@ -64,7 +64,7 @@ int main(int argc, char **argv) {
     int status = 0;
 
     int parse_status = yyparse();
-    if (parse_status != 0 || frontend_error_count != 0 || root == NULL) {
+    if (root == NULL) {
         status = (parse_status == 2) ? 2 : 1;
     } else {
         if (dump_ast) {
@@ -72,8 +72,9 @@ int main(int argc, char **argv) {
             ast_print(root, 0);
         }
 
-        if (semantic_check_program(&sem, root) != 0) {
-            status = 1;
+        int sem_status = semantic_check_program(&sem, root);
+        if (parse_status != 0 || frontend_error_count != 0 || sem_status != 0) {
+            status = (parse_status == 2) ? 2 : 1;
         } else if (ir_generate(root, &ir) != 0) {
             status = 1;
         } else {

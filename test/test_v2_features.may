@@ -1,0 +1,81 @@
+program v2_features;
+
+struct Point {
+    int x;
+    int y;
+};
+
+// Mutual recursion (declare-after-use)
+bool is_even(int n) {
+    if (n == 0) { return true; }
+    return is_odd(n - 1);
+}
+
+bool is_odd(int n) {
+    if (n == 0) { return false; }
+    return is_even(n - 1);
+}
+
+// > 8 arguments
+int sum10(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10) {
+    return a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10;
+}
+
+// Array parameter & return by copy
+int[] bump_first(int[] a) {
+    a[0] = a[0] + 100;
+    return a;
+}
+
+// Uninitialized struct (zeroed storage) & field assignment
+Point q;
+q.x = 42;
+print(q.x);
+print("\n");
+
+// By-copy semantics for struct & array
+Point p1 = Point{1, 2};
+Point p2 = p1;
+p2.x = 99;
+print(p1.x); // stays 1
+print("\n");
+
+var arr1 = [10, 20, 30];
+var arr2 = bump_first(arr1);
+print(arr1[0]); // stays 10
+print("\n");
+print(arr2[0]); // 110
+print("\n");
+
+// > 8 args call
+print(sum10(1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
+print("\n");
+
+// Mutual recursion
+print(is_even(4));
+print("\n");
+
+// Short-circuit && and ||
+Point np = null;
+if (np != null && np.x > 0) {
+    print("bad\n");
+}
+if (true || np.x > 0) {
+    print("short-circuit ok\n");
+}
+
+// String equality by content
+string s1 = "abc";
+string s2 = "abc";
+if (s1 == s2) {
+    print("strings equal\n");
+}
+
+// Switch with expression scrutinee
+switch (p1.x + 1) {
+    case 2:
+        print("matched 2\n");
+        break;
+    default:
+        print("other\n");
+}

@@ -26,10 +26,10 @@ AstNode *root = NULL;
 %token COMMA ELLIPSIS DOT COLON SEMI
 %token BAD_CHAR
 
-%type <node> program stmt_list stmt
+%type <node> program stmt_list stmt type_spec
 %type <node> decl_stmt init_stmt initialization var_init const_init
 %type <node> assign_stmt assign_instruction struct_decl fields_decl_list
-%type <node> func_decl params_list param_list_items variadic_params
+%type <node> func_decl params_list param_list_items
 %type <node> func_call_stmt func_call args_list arg_list_items
 %type <node> if_stmt raw_if_stmt else_if_stmt_list else_stmt
 %type <node> switch_stmt switch_cases switch_cases_list default_case
@@ -67,11 +67,19 @@ stmt:
     | BREAK SEMI                      { $$ = ast_node(AST_BREAK, NULL, NULL, POS(@1)); }
     | CONTINUE SEMI                   { $$ = ast_node(AST_CONTINUE, NULL, NULL, POS(@1)); }
     | SEMI                            { $$ = NULL; }
+    | error SEMI                      { yyerrok; $$ = NULL; }
+    | error RBRACE                    { yyerrok; $$ = NULL; }
+    ;
+
+/* _____________________________ */
+type_spec:
+      ID                              { $$ = $1; }
+    | ID LBRACKET RBRACKET            { $$ = ast_node(AST_ARRAY_TYPE, $1, NULL, POS(@2)); }
     ;
 
 /* _____________________________ */
 decl_stmt:
-      ID ID SEMI                      { $$ = ast_node(AST_DECLARATION, $1, $2, POS(@1)); }
+      type_spec ID SEMI               { $$ = ast_node(AST_DECLARATION, $1, $2, POS(@1)); }
     ;
 
 /* _____________________________ */
@@ -85,12 +93,12 @@ initialization:
     ;
 
 var_init:
-      ID ID ASSIGN expr               { $$ = ast_node(AST_VAR_INIT_TYPED, ast_node(AST_DECLARATION, $1, $2, POS(@1)), $4, POS(@3)); }
+      type_spec ID ASSIGN expr        { $$ = ast_node(AST_VAR_INIT_TYPED, ast_node(AST_DECLARATION, $1, $2, POS(@1)), $4, POS(@3)); }
     | VAR ID ASSIGN expr              { $$ = ast_node(AST_VAR_INIT_IMPLICIT, $2, $4, POS(@3)); }
     ;
 
 const_init:
-      CONST ID ID ASSIGN expr         { $$ = ast_node(AST_CONST_INIT_TYPED, ast_node(AST_DECLARATION, $2, $3, POS(@2)), $5, POS(@4)); }
+      CONST type_spec ID ASSIGN expr  { $$ = ast_node(AST_CONST_INIT_TYPED, ast_node(AST_DECLARATION, $2, $3, POS(@2)), $5, POS(@4)); }
     | CONST VAR ID ASSIGN expr        { $$ = ast_node(AST_CONST_INIT_IMPLICIT, $3, $5, POS(@4)); }
     ;
 
@@ -101,6 +109,9 @@ assign_stmt:
 
 assign_instruction:
       ID ASSIGN expr                  { $$ = ast_node(AST_ASSIGN, $1, $3, POS(@2)); }
+    | ID LBRACKET expr RBRACKET ASSIGN expr
+                                      { $$ = ast_node(AST_ASSIGN, ast_node(AST_ARRAY_ACCESS, $1, $3, POS(@2)), $6, POS(@5)); }
+    | ID DOT ID ASSIGN expr           { $$ = ast_node(AST_ASSIGN, ast_node(AST_ATTRIBUTE_ACCESS, $1, $3, POS(@2)), $5, POS(@4)); }
 
     | ID PLUS_ASSIGN expr             { $$ = ast_node(AST_PLUS_ASSIGN, $1, $3, POS(@2)); }
     | ID MINUS_ASSIGN expr            { $$ = ast_node(AST_MINUS_ASSIGN, $1, $3, POS(@2)); }
@@ -134,23 +145,19 @@ fields_decl_list:
 
 /* _____________________________ */
 func_decl:
-      ID ID LPAREN params_list RPAREN block_stmt
+      type_spec ID LPAREN params_list RPAREN block_stmt
                                       { $$ = ast_node(AST_FUNC_DECL, ast_node(AST_FUNC_HEADER, $1, ast_node(AST_FUNC_NAME_PARAMS, $2, $4, POS(@2)), POS(@1)), $6, POS(@1)); }
     ;
 
 params_list:
       %empty                          { $$ = NULL; }
     | param_list_items                { $$ = $1; }
-    | variadic_params                 { $$ = $1; }
     ;
 
 param_list_items:
-      ID ID                           { $$ = ast_node(AST_PARAM, $1, $2, POS(@1)); }
-    | param_list_items COMMA ID ID    { $$ = ast_append($1, ast_node(AST_PARAM, $3, $4, POS(@3))); }
-    ;
-
-variadic_params:
-      ID ID ELLIPSIS                  { $$ = ast_node(AST_VARIADIC_PARAM, $1, $2, POS(@1)); }
+      type_spec ID                    { $$ = ast_node(AST_PARAM, $1, $2, POS(@1)); }
+    | param_list_items COMMA type_spec ID
+                                      { $$ = ast_append($1, ast_node(AST_PARAM, $3, $4, POS(@3))); }
     ;
 
 /* _____________________________ */
@@ -196,7 +203,7 @@ else_stmt:
 
 /* _____________________________ */
 switch_stmt:
-      SWITCH LPAREN ID RPAREN LBRACE switch_cases RBRACE
+      SWITCH LPAREN expr RPAREN LBRACE switch_cases RBRACE
                                       { $$ = ast_node(AST_SWITCH, $3, $6, POS(@1)); }
     ;
 

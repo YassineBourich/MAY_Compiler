@@ -86,6 +86,7 @@ void ast_print(const AstNode *node, int depth) {
         [AST_ARITHMETIC_NEGATION]   = "ARITHMETIC_NEGATION",
         [AST_ARRAY_ACCESS]          = "ARRAY_ACCESS",
         [AST_ARRAY_INITIALIZATION]  = "ARRAY_INITIALIZATION",
+        [AST_ARRAY_TYPE]            = "ARRAY_TYPE",
         [AST_ASSIGN]                = "ASSIGN",
         [AST_ATTRIBUTE_ACCESS]      = "ATTRIBUTE_ACCESS",
         [AST_BIT_CLEAR]             = "BIT_CLEAR",
