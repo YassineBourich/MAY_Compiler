@@ -239,6 +239,17 @@ static Type *check_expr(SemanticContext *ctx, AstNode *node);
 static void check_stmt(SemanticContext *ctx, AstNode *node);
 static void check_stmt_list(SemanticContext *ctx, AstNode *list);
 
+/* A nested function cannot read or write a local of an enclosing function:
+   the back end has no access to the outer stack frame. Returns 1 if reported. */
+static int reject_outer_local(SemanticContext *ctx, const Symbol *sym, SourcePos pos) {
+    if (!ctx->current_function || sym->is_global || sym->is_builtin) return 0;
+    if (sym->kind == SYM_FUNC || sym->kind == SYM_STRUCT) return 0;
+    if (sym->depth >= ctx->function_depth) return 0;
+    semantic_error(ctx, pos, "function '%s' cannot use '%s', a local of an enclosing function",
+                   ctx->current_function->name, sym->name);
+    return 1;
+}
+
 static Type *set_node_type(AstNode *node, Type *t) {
     if (node) node->inferred_type = t;
     return t;
@@ -470,6 +481,9 @@ static Type *check_expr(SemanticContext *ctx, AstNode *node) {
             }
             if (sym->kind == SYM_FUNC || sym->kind == SYM_STRUCT) {
                 semantic_error(ctx, node->pos, "'%s' cannot be used as a value", node->name);
+                return set_node_type(node, ctx->t_error);
+            }
+            if (reject_outer_local(ctx, sym, node->pos)) {
                 return set_node_type(node, ctx->t_error);
             }
             node->binding = sym;
@@ -704,6 +718,10 @@ static void check_assignment(SemanticContext *ctx, AstNode *node) {
         semantic_error(ctx, id_node->pos, "'%s' is not assignable", id_node->name);
         return;
     }
+    if (reject_outer_local(ctx, sym, id_node->pos)) {
+        if (node->right) check_expr(ctx, node->right);
+        return;
+    }
     id_node->binding = sym;
     id_node->inferred_type = sym->type;
     node->binding = sym;
@@ -836,8 +854,10 @@ static void check_func_decl(SemanticContext *ctx, AstNode *node) {
 
     /* Check function body in a new scope with parameters bound */
     Symbol *prev_func = ctx->current_function;
+    int prev_depth = ctx->function_depth;
     ctx->current_function = fsym;
     push_scope(ctx);
+    ctx->function_depth = ctx->current->depth;
 
     ParamInfo *pi = fsym->params;
     AstNode *pa = params_ast;
@@ -859,6 +879,7 @@ static void check_func_decl(SemanticContext *ctx, AstNode *node) {
 
     pop_scope(ctx);
     ctx->current_function = prev_func;
+    ctx->function_depth = prev_depth;
 }
 
 static void check_stmt(SemanticContext *ctx, AstNode *node) {

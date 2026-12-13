@@ -619,14 +619,51 @@ static void gen_stmt_list(IRBuilder *b, const AstNode *list) {
     }
 }
 
+static void gen_functions(IRBuilder *b, const AstNode *list);
+
+/* Emit one function, then every function declared anywhere inside its body. */
+static void gen_function(IRBuilder *b, const AstNode *fn) {
+    emit(b->ir, IR_FUNC_BEGIN, op_func(fn->binding), op_none(), op_none(), fn->pos);
+    b->in_function = 1;
+    gen_stmt_list(b, fn->right->left);
+    b->in_function = 0;
+    emit(b->ir, IR_FUNC_END, op_func(fn->binding), op_none(), op_none(), fn->pos);
+    gen_functions(b, fn->right->left);           /* nested declarations */
+}
+
+/* Walk a statement list, descending into every nested block, and emit each
+   function declaration found. gen_stmt skips AST_FUNC_DECL, so every
+   function is emitted exactly once, after the code that contains it. */
 static void gen_functions(IRBuilder *b, const AstNode *list) {
     for (const AstNode *s = list; s; s = s->next) {
-        if (s->kind == AST_FUNC_DECL && s->binding) {
-            emit(b->ir, IR_FUNC_BEGIN, op_func(s->binding), op_none(), op_none(), s->pos);
-            b->in_function = 1;
-            gen_stmt_list(b, s->right->left);
-            b->in_function = 0;
-            emit(b->ir, IR_FUNC_END, op_func(s->binding), op_none(), op_none(), s->pos);
+        switch (s->kind) {
+            case AST_FUNC_DECL:
+                if (s->binding) gen_function(b, s);
+                break;
+            case AST_BLOCK:
+                gen_functions(b, s->left);
+                break;
+            case AST_IF_STATEMENT:
+                if (s->left && s->left->right) gen_functions(b, s->left->right->left);
+                for (const AstNode *br = s->right; br; br = br->next) {
+                    if (br->kind == AST_RAW_IF && br->right) gen_functions(b, br->right->left);
+                    else if (br->kind == AST_ELSE_BLOCK && br->left) gen_functions(b, br->left->left);
+                }
+                break;
+            case AST_WHILE:
+            case AST_FOR:
+                if (s->right) gen_functions(b, s->right->left);
+                break;
+            case AST_DO_WHILE:
+                if (s->left) gen_functions(b, s->left->left);
+                break;
+            case AST_SWITCH:
+                for (const AstNode *c = s->right; c; c = c->next) {
+                    gen_functions(b, c->kind == AST_SWITCH_CASE ? c->right : c->left);
+                }
+                break;
+            default:
+                break;
         }
     }
 }

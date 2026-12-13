@@ -1,0 +1,1 @@
+Semantic error @ 6:20: function 'addX' cannot use 'x', a local of an enclosing function

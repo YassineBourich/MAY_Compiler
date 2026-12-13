@@ -1,6 +1,6 @@
-#line 1 "lexer/lex.yy.c"
+#line 2 "lexer/lex.yy.c"
 
-#line 3 "lexer/lex.yy.c"
+#line 4 "lexer/lex.yy.c"
 
 #define  YY_INT_ALIGNED short int
 
@@ -616,8 +616,8 @@ static char *unescape_string(const char *raw, int raw_len) {
 }
 
 #define RETURN_TOKEN(kind) do { lexer_last_bad_char = 0; return (kind); } while (0)
-#line 619 "lexer/lex.yy.c"
 #line 620 "lexer/lex.yy.c"
+#line 621 "lexer/lex.yy.c"
 
 #define INITIAL 0
 
@@ -837,7 +837,7 @@ YY_DECL
 
 #line 95 "lexer/may_lexer.l"
     /* ________ Keywords ________ */
-#line 840 "lexer/lex.yy.c"
+#line 841 "lexer/lex.yy.c"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -1340,7 +1340,7 @@ YY_RULE_SETUP
 #line 246 "lexer/may_lexer.l"
 YY_FATAL_ERROR( "flex scanner jammed" );
 	YY_BREAK
-#line 1343 "lexer/lex.yy.c"
+#line 1344 "lexer/lex.yy.c"
 
 	case YY_END_OF_BUFFER:
 		{

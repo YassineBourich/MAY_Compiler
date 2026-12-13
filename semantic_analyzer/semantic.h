@@ -51,6 +51,7 @@ typedef struct SemanticContext {
 
     /* Contextual tracking for return / break / continue validation */
     Symbol *current_function;
+    int function_depth;         /* scope depth where current_function's own scope starts */
     int loop_depth;
     int switch_depth;
 
