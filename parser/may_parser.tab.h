@@ -35,8 +35,8 @@
    especially those whose name start with YY_ or yy_.  They are
    private implementation details that can be changed or removed.  */
 
-#ifndef YY_YY_MAY_PARSER_TAB_H_INCLUDED
-# define YY_YY_MAY_PARSER_TAB_H_INCLUDED
+#ifndef YY_YY_PARSER_MAY_PARSER_TAB_H_INCLUDED
+# define YY_YY_PARSER_MAY_PARSER_TAB_H_INCLUDED
 /* Debug traces.  */
 #ifndef YYDEBUG
 # define YYDEBUG 0
@@ -44,12 +44,6 @@
 #if YYDEBUG
 extern int yydebug;
 #endif
-/* "%code requires" blocks.  */
-#line 10 "may_parser.y"
-
-    #include "ast.h"
-
-#line 53 "may_parser.tab.h"
 
 /* Token kinds.  */
 #ifndef YYTOKENTYPE
@@ -63,57 +57,74 @@ extern int yydebug;
     ID = 258,                      /* ID  */
     INT = 259,                     /* INT  */
     FLOAT = 260,                   /* FLOAT  */
-    IMAGINARY = 261,               /* IMAGINARY  */
-    STRING = 262,                  /* STRING  */
+    STRING = 261,                  /* STRING  */
+    CHAR = 262,                    /* CHAR  */
     RAW_STRING = 263,              /* RAW_STRING  */
     BREAK = 264,                   /* BREAK  */
     CASE = 265,                    /* CASE  */
-    CHAN = 266,                    /* CHAN  */
-    CONST = 267,                   /* CONST  */
-    CONTINUE = 268,                /* CONTINUE  */
-    DEFAULT = 269,                 /* DEFAULT  */
-    DO = 270,                      /* DO  */
-    ELSE = 271,                    /* ELSE  */
-    FOR = 272,                     /* FOR  */
-    IF = 273,                      /* IF  */
-    IMPORT = 274,                  /* IMPORT  */
-    PROGRAM = 275,                 /* PROGRAM  */
-    RETURN = 276,                  /* RETURN  */
-    STRUCT = 277,                  /* STRUCT  */
-    SWITCH = 278,                  /* SWITCH  */
-    TYPE = 279,                    /* TYPE  */
-    VAR = 280,                     /* VAR  */
-    WHILE = 281,                   /* WHILE  */
+    CONST = 266,                   /* CONST  */
+    CONTINUE = 267,                /* CONTINUE  */
+    DEFAULT = 268,                 /* DEFAULT  */
+    DO = 269,                      /* DO  */
+    ELSE = 270,                    /* ELSE  */
+    FOR = 271,                     /* FOR  */
+    IF = 272,                      /* IF  */
+    PROGRAM = 273,                 /* PROGRAM  */
+    RETURN = 274,                  /* RETURN  */
+    STRUCT = 275,                  /* STRUCT  */
+    SWITCH = 276,                  /* SWITCH  */
+    VAR = 277,                     /* VAR  */
+    WHILE = 278,                   /* WHILE  */
+    AND_ASSIGN = 279,              /* AND_ASSIGN  */
+    OR_ASSIGN = 280,               /* OR_ASSIGN  */
+    XOR_ASSIGN = 281,              /* XOR_ASSIGN  */
     AND = 282,                     /* AND  */
     OR = 283,                      /* OR  */
     XOR = 284,                     /* XOR  */
     NOT = 285,                     /* NOT  */
-    BITWISE_AND = 286,             /* BITWISE_AND  */
-    BITWISE_OR = 287,              /* BITWISE_OR  */
-    BITWISE_XOR = 288,             /* BITWISE_XOR  */
-    BITWISE_NOT = 289,             /* BITWISE_NOT  */
-    EQ = 290,                      /* EQ  */
-    NE = 291,                      /* NE  */
-    LE = 292,                      /* LE  */
-    GE = 293,                      /* GE  */
-    ASSIGN = 294,                  /* ASSIGN  */
-    LT = 295,                      /* LT  */
-    GT = 296,                      /* GT  */
-    DOUBLE_PLUS = 297,             /* DOUBLE_PLUS  */
-    DOUBLE_MINUS = 298,            /* DOUBLE_MINUS  */
-    PLUS_ASSIGN = 299,             /* PLUS_ASSIGN  */
-    MINUS_ASSIGN = 300,            /* MINUS_ASSIGN  */
-    STAR_ASSIGN = 301,             /* STAR_ASSIGN  */
-    SLASH_ASSIGN = 302,            /* SLASH_ASSIGN  */
-    PLUS = 303,                    /* PLUS  */
-    MINUS = 304,                   /* MINUS  */
-    STAR = 305,                    /* STAR  */
-    SLASH = 306,                   /* SLASH  */
-    LPAREN = 307,                  /* LPAREN  */
-    RPAREN = 308,                  /* RPAREN  */
-    LBRACE = 309,                  /* LBRACE  */
-    RBRACE = 310,                  /* RBRACE  */
-    SEMI = 311                     /* SEMI  */
+    BIT_CLEAR = 286,               /* BIT_CLEAR  */
+    SLL = 287,                     /* SLL  */
+    SRL = 288,                     /* SRL  */
+    SRA = 289,                     /* SRA  */
+    SLL_ASSIGN = 290,              /* SLL_ASSIGN  */
+    SRL_ASSIGN = 291,              /* SRL_ASSIGN  */
+    SRA_ASSIGN = 292,              /* SRA_ASSIGN  */
+    CLEAR_ASSIGN = 293,            /* CLEAR_ASSIGN  */
+    BITWISE_AND = 294,             /* BITWISE_AND  */
+    BITWISE_OR = 295,              /* BITWISE_OR  */
+    BITWISE_XOR = 296,             /* BITWISE_XOR  */
+    BITWISE_NOT = 297,             /* BITWISE_NOT  */
+    EQ = 298,                      /* EQ  */
+    NE = 299,                      /* NE  */
+    LE = 300,                      /* LE  */
+    GE = 301,                      /* GE  */
+    ASSIGN = 302,                  /* ASSIGN  */
+    LT = 303,                      /* LT  */
+    GT = 304,                      /* GT  */
+    INCREMENT = 305,               /* INCREMENT  */
+    DECREMENT = 306,               /* DECREMENT  */
+    PLUS_ASSIGN = 307,             /* PLUS_ASSIGN  */
+    MINUS_ASSIGN = 308,            /* MINUS_ASSIGN  */
+    STAR_ASSIGN = 309,             /* STAR_ASSIGN  */
+    SLASH_ASSIGN = 310,            /* SLASH_ASSIGN  */
+    MOD_ASSIGN = 311,              /* MOD_ASSIGN  */
+    PLUS = 312,                    /* PLUS  */
+    MINUS = 313,                   /* MINUS  */
+    STAR = 314,                    /* STAR  */
+    SLASH = 315,                   /* SLASH  */
+    MOD = 316,                     /* MOD  */
+    LPAREN = 317,                  /* LPAREN  */
+    RPAREN = 318,                  /* RPAREN  */
+    LBRACKET = 319,                /* LBRACKET  */
+    RBRACKET = 320,                /* RBRACKET  */
+    LBRACE = 321,                  /* LBRACE  */
+    RBRACE = 322,                  /* RBRACE  */
+    COMMA = 323,                   /* COMMA  */
+    ELLIPSIS = 324,                /* ELLIPSIS  */
+    DOT = 325,                     /* DOT  */
+    COLON = 326,                   /* COLON  */
+    SEMI = 327,                    /* SEMI  */
+    BAD_CHAR = 328                 /* BAD_CHAR  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -122,10 +133,10 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 15 "may_parser.y"
+#line 18 "parser/may_parser.y"
  AstNode *node; 
 
-#line 129 "may_parser.tab.h"
+#line 140 "parser/may_parser.tab.h"
 
 };
 typedef union YYSTYPE YYSTYPE;
@@ -133,11 +144,25 @@ typedef union YYSTYPE YYSTYPE;
 # define YYSTYPE_IS_DECLARED 1
 #endif
 
+/* Location type.  */
+#if ! defined YYLTYPE && ! defined YYLTYPE_IS_DECLARED
+typedef struct YYLTYPE YYLTYPE;
+struct YYLTYPE
+{
+  int first_line;
+  int first_column;
+  int last_line;
+  int last_column;
+};
+# define YYLTYPE_IS_DECLARED 1
+# define YYLTYPE_IS_TRIVIAL 1
+#endif
+
 
 extern YYSTYPE yylval;
-
+extern YYLTYPE yylloc;
 
 int yyparse (void);
 
 
-#endif /* !YY_YY_MAY_PARSER_TAB_H_INCLUDED  */
+#endif /* !YY_YY_PARSER_MAY_PARSER_TAB_H_INCLUDED  */

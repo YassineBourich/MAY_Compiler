@@ -1,4 +1,9 @@
-#pragma once
+#ifndef MAY_AST_H
+#define MAY_AST_H
+
+#include "../semantic_analyzer/types.h"
+
+struct Symbol;
 
 typedef enum {
     AST_ADDITION,
@@ -7,8 +12,10 @@ typedef enum {
     AST_ARGUMENT,
     AST_ARITHMETIC_NEGATION,
     AST_ARRAY_ACCESS,
+    AST_ARRAY_INITIALIZATION,
     AST_ASSIGN,
     AST_ATTRIBUTE_ACCESS,
+    AST_BIT_CLEAR,
     AST_BITWISE_AND,
     AST_BITWISE_NEGATION,
     AST_BITWISE_OR,
@@ -82,21 +89,29 @@ typedef enum {
 typedef struct AstNode {
     NodeKind kind;
     long int_value;
-    float float_value;
-    char* string_value;
+    double float_value;
+    char *string_value;
     char char_value;
     char *name;
+    SourcePos pos;
+    Type *inferred_type;            /* Semantic type of this node/expression */
+    Type *cast_to;                  /* Non-NULL if implicit cast is needed */
+    struct Symbol *binding;         /* Bound variable/param/struct symbol */
+    struct Symbol *resolved_func;   /* Resolved overloaded function symbol */
     struct AstNode *left, *right;
     struct AstNode *next;
 } AstNode;
 
-AstNode *ast_int(long value);
-AstNode *ast_float(double value);
-AstNode *ast_string(const char* value);
-AstNode *ast_char(char value);
-AstNode *ast_id(const char *name);
+AstNode *ast_int(long value, SourcePos pos);
+AstNode *ast_float(double value, SourcePos pos);
+AstNode *ast_string(const char *value, SourcePos pos);
+AstNode *ast_char(char value, SourcePos pos);
+AstNode *ast_id(const char *name, SourcePos pos);
 
-AstNode *ast_node(NodeKind kind, AstNode *left, AstNode *right);
+AstNode *ast_node(NodeKind kind, AstNode *left, AstNode *right, SourcePos pos);
 AstNode *ast_append(AstNode *list, AstNode *statement);
+AstNode *ast_append_last(AstNode *list, AstNode *last);
 void ast_print(const AstNode *node, int depth);
 void ast_free_all(void);
+
+#endif /* MAY_AST_H */

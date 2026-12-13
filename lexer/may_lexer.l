@@ -1,22 +1,77 @@
 %option noyywrap nodefault noinput nounput
 
 %{
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "../parser/ast.h"
 #include "../parser/may_parser.tab.h"
 
-static int line = 1;
-static int column = 1;
+extern int frontend_error_count;
+extern int lexer_last_bad_char;
 
-static void emit(const int kind, const char *lexeme,
-                 int token_line, int token_column)
-{
-    printf("%-10d lexeme=\"%s\"  @ %d:%d\n",
-           kind, lexeme, token_line, token_column);
+static int current_line = 1;
+static int current_column = 1;
+
+/* Track exact 1-based line and column for every matched lexeme. */
+#define YY_USER_ACTION                                                   \
+    do {                                                                 \
+        int i;                                                           \
+        yylloc.first_line = current_line;                                \
+        yylloc.first_column = current_column;                            \
+        for (i = 0; i < yyleng; ++i) {                                   \
+            yylloc.last_line = current_line;                             \
+            yylloc.last_column = current_column;                         \
+            if (yytext[i] == '\n') {                                     \
+                ++current_line;                                          \
+                current_column = 1;                                      \
+            } else {                                                     \
+                ++current_column;                                        \
+            }                                                            \
+        }                                                                \
+    } while (0);
+
+static SourcePos token_position(void) {
+    SourcePos pos = { yylloc.first_line, yylloc.first_column };
+    return pos;
 }
 
-#define EMIT(kind) (emit((kind), yytext, line, column), column += yyleng, kind)
+static char unescape_char(const char *s, int *consumed) {
+    if (s[0] != '\\') {
+        *consumed = 1;
+        return s[0];
+    }
+    *consumed = 2;
+    switch (s[1]) {
+        case 'n':  return '\n';
+        case 't':  return '\t';
+        case 'r':  return '\r';
+        case '0':  return '\0';
+        case '\\': return '\\';
+        case '\'': return '\'';
+        case '"':  return '"';
+        default:   return s[1];
+    }
+}
+
+static char *unescape_string(const char *raw, int raw_len) {
+    char *out = malloc((size_t)raw_len + 1);
+    if (!out) {
+        fputs("Fatal error: out of memory in lexer.\n", stderr);
+        exit(EXIT_FAILURE);
+    }
+    int j = 0;
+    for (int i = 0; i < raw_len; ) {
+        int step = 1;
+        out[j++] = unescape_char(raw + i, &step);
+        i += step;
+    }
+    out[j] = '\0';
+    return out;
+}
+
+#define RETURN_TOKEN(kind) do { lexer_last_bad_char = 0; return (kind); } while (0)
 %}
 
 DIGIT       [0-9]
@@ -25,8 +80,9 @@ ID          {LETTER}({LETTER}|{DIGIT})*
 INT         {DIGIT}+
 FLOAT       ({DIGIT}+\.{DIGIT}*|\.{DIGIT}+)
 IMAGINARY   ({FLOAT}|{INT})i
-CHARACTER        ([^\'\\\n]|\\.)
-STRING      \"{CHARACTER}*\"
+CHARACTER   ([^\'\\\n]|\\.)
+STRING_CHAR ([^\"\\\n]|\\.)
+STRING      \"{STRING_CHAR}*\"
 RAW_STRING  `[^`]*`
 CHAR        \'{CHARACTER}\'
 HSPACE      [ \t\r]+
@@ -35,195 +91,155 @@ MULTILINE_COMMENT       "/*"([^*]|\*+[^*/])*\*+"/"
 
 %%
 
-
     /* ________ Keywords ________ */
-"break"       { return EMIT(BREAK); }
-"case"        { return EMIT(CASE); }
-    /*"chan"        { return EMIT(CHAN); } */
-"const"       { return EMIT(CONST); }
-"continue"    { return EMIT(CONTINUE); }
-"default"     { return EMIT(DEFAULT); }
-    /*"defer"       { EMIT("DEFER"); } */
-"do"          { return EMIT(DO); }
-"else"        { return EMIT(ELSE); }
-    /*"fallthrough" { EMIT("FALLTHROUGH"); } */
-"for"         { return EMIT(FOR); }
-    /*"func"        { EMIT("FUNC"); } */
-    /*"go"          { EMIT("GO"); } */
-    /*"goto"        { EMIT("GOTO"); } */
-"if"          { return EMIT(IF); }
-    /*"import"      { return EMIT(IMPORT); } (Currently omited) */
-    /*"interface"   { EMIT("INTERFACE"); } */
-    /*"map"         { EMIT("MAP"); } */
-"program"     { return EMIT(PROGRAM); }
-    /*"range"       { EMIT("RANGE"); } */
-"return"      { return EMIT(RETURN); }
-    /*"select"      { EMIT("SELECT"); } */
-"struct"      { return EMIT(STRUCT); }
-"switch"      { return EMIT(SWITCH); }
-    /*"type"        { return EMIT(TYPE); } */
-"var"         { return EMIT(VAR); }
-"while"       { return EMIT(WHILE); }
-
+"break"       { RETURN_TOKEN(BREAK); }
+"case"        { RETURN_TOKEN(CASE); }
+"const"       { RETURN_TOKEN(CONST); }
+"continue"    { RETURN_TOKEN(CONTINUE); }
+"default"     { RETURN_TOKEN(DEFAULT); }
+"do"          { RETURN_TOKEN(DO); }
+"else"        { RETURN_TOKEN(ELSE); }
+"for"         { RETURN_TOKEN(FOR); }
+"if"          { RETURN_TOKEN(IF); }
+"program"     { RETURN_TOKEN(PROGRAM); }
+"return"      { RETURN_TOKEN(RETURN); }
+"struct"      { RETURN_TOKEN(STRUCT); }
+"switch"      { RETURN_TOKEN(SWITCH); }
+"var"         { RETURN_TOKEN(VAR); }
+"while"       { RETURN_TOKEN(WHILE); }
 
     /* ________ Boolean Operators ________ */
-"&="          { return EMIT(AND_ASSIGN); }
-"|="          { return EMIT(OR_ASSIGN); }
-"^="          { return EMIT(XOR_ASSIGN); }
-"&&"          { return EMIT(AND); }
-"||"          { return EMIT(OR); }
-"^^"          { return EMIT(XOR); }
-"!"           { return EMIT(NOT); }
+"&="          { RETURN_TOKEN(AND_ASSIGN); }
+"|="          { RETURN_TOKEN(OR_ASSIGN); }
+"^="          { RETURN_TOKEN(XOR_ASSIGN); }
+"&&"          { RETURN_TOKEN(AND); }
+"||"          { RETURN_TOKEN(OR); }
+"^^"          { RETURN_TOKEN(XOR); }
+"!"           { RETURN_TOKEN(NOT); }
 
-    /* ________ Boolean Bitwise Operators ________ */
-"&^"          { return EMIT(BIT_CLEAR); }
-"<<"          { return EMIT(SLL); }
-">>"          { return EMIT(SRL); }
-">>>"          { return EMIT(SRA); }
-"<<="         { return EMIT(SLL_ASSIGN); }
-">>="         { return EMIT(SRL_ASSIGN); }
-">>>="         { return EMIT(SRA_ASSIGN); }
-"&^="         { return EMIT(CLEAR_ASSIGN); }
-"&"           { return EMIT(BITWISE_AND); }
-"|"           { return EMIT(BITWISE_OR); }
-"^"           { return EMIT(BITWISE_XOR); }
-"~"           { return EMIT(BITWISE_NOT); }
-
+    /* ________ Bitwise Operators ________ */
+"&^="         { RETURN_TOKEN(CLEAR_ASSIGN); }
+"&^"          { RETURN_TOKEN(BIT_CLEAR); }
+"<<="         { RETURN_TOKEN(SLL_ASSIGN); }
+">>="         { RETURN_TOKEN(SRL_ASSIGN); }
+">>>="        { RETURN_TOKEN(SRA_ASSIGN); }
+">>>"         { RETURN_TOKEN(SRA); }
+"<<"          { RETURN_TOKEN(SLL); }
+">>"          { RETURN_TOKEN(SRL); }
+"&"           { RETURN_TOKEN(BITWISE_AND); }
+"|"           { RETURN_TOKEN(BITWISE_OR); }
+"^"           { RETURN_TOKEN(BITWISE_XOR); }
+"~"           { RETURN_TOKEN(BITWISE_NOT); }
 
     /* ________ Comparison Operators ________ */
-"=="        { return EMIT(EQ); }
-"!="        { return EMIT(NE); }
-"<="        { return EMIT(LE); }
-">="        { return EMIT(GE); }
-"="         { return EMIT(ASSIGN); }
-"<"         { return EMIT(LT); }
-">"         { return EMIT(GT); }
+"=="          { RETURN_TOKEN(EQ); }
+"!="          { RETURN_TOKEN(NE); }
+"<="          { RETURN_TOKEN(LE); }
+">="          { RETURN_TOKEN(GE); }
+"="           { RETURN_TOKEN(ASSIGN); }
+"<"           { RETURN_TOKEN(LT); }
+">"           { RETURN_TOKEN(GT); }
 
     /* ________ Arithmetic Operators ________ */
-"++"         { return EMIT(INCREMENT); }
-"--"         { return EMIT(DECREMENT); }
-"+="         { return EMIT(PLUS_ASSIGN); }
-"-="         { return EMIT(MINUS_ASSIGN); }
-"*="         { return EMIT(STAR_ASSIGN); }
-"/="         { return EMIT(SLASH_ASSIGN); }
-"%="         { return EMIT(MOD_ASSIGN); }
-"+"         { return EMIT(PLUS); }
-"-"         { return EMIT(MINUS); }
-"*"         { return EMIT(STAR); }
-"/"         { return EMIT(SLASH); }
-"%"         { return EMIT(MOD); }
+"++"          { RETURN_TOKEN(INCREMENT); }
+"--"          { RETURN_TOKEN(DECREMENT); }
+"+="          { RETURN_TOKEN(PLUS_ASSIGN); }
+"-="          { RETURN_TOKEN(MINUS_ASSIGN); }
+"*="          { RETURN_TOKEN(STAR_ASSIGN); }
+"/="          { RETURN_TOKEN(SLASH_ASSIGN); }
+"%="          { RETURN_TOKEN(MOD_ASSIGN); }
+"+"           { RETURN_TOKEN(PLUS); }
+"-"           { RETURN_TOKEN(MINUS); }
+"*"           { RETURN_TOKEN(STAR); }
+"/"           { RETURN_TOKEN(SLASH); }
+"%"           { RETURN_TOKEN(MOD); }
 
-    /* ________ Parentheses and Colons ________ */
-"("         { return EMIT(LPAREN); }
-")"         { return EMIT(RPAREN); }
-"["         { return EMIT(LBRACKET); }
-"]"         { return EMIT(RBRACKET); }
-"{"         { return EMIT(LBRACE); }
-"}"         { return EMIT(RBRACE); }
-","         { return EMIT(COMMA); }
-"..."       { return EMIT(ELLIPSIS); }
-"."         { return EMIT(DOT); }
-":"         { return EMIT(COLON); }
-";"         { return EMIT(SEMI); }
+    /* ________ Parentheses and Punctuation ________ */
+"("           { RETURN_TOKEN(LPAREN); }
+")"           { RETURN_TOKEN(RPAREN); }
+"["           { RETURN_TOKEN(LBRACKET); }
+"]"           { RETURN_TOKEN(RBRACKET); }
+"{"           { RETURN_TOKEN(LBRACE); }
+"}"           { RETURN_TOKEN(RBRACE); }
+","           { RETURN_TOKEN(COMMA); }
+"..."         { RETURN_TOKEN(ELLIPSIS); }
+"."           { RETURN_TOKEN(DOT); }
+":"           { RETURN_TOKEN(COLON); }
+";"           { RETURN_TOKEN(SEMI); }
 
+{FLOAT}       {
+                  char *end = NULL;
+                  double val = strtod(yytext, &end);
+                  yylval.node = ast_float(val, token_position());
+                  RETURN_TOKEN(FLOAT);
+              }
 
-{INT}       {
-                char *end = NULL;
-                yylval.node = ast_int(strtol(yytext, &end, 10));
+{INT}         {
+                  char *end = NULL;
+                  errno = 0;
+                  long val = strtol(yytext, &end, 10);
+                  if (errno == ERANGE) {
+                      fprintf(stderr,
+                              "Lexical error @ %d:%d: integer literal '%s' out of range\n",
+                              yylloc.first_line, yylloc.first_column, yytext);
+                      ++frontend_error_count;
+                      lexer_last_bad_char = 1;
+                      return BAD_CHAR;
+                  }
+                  yylval.node = ast_int(val, token_position());
+                  RETURN_TOKEN(INT);
+              }
 
-                printf("%-10d lexeme=\"%s\" value=%ld @ %d:%d\n",
-                       INT, yytext, value, line, column);
+{STRING}      {
+                  char *clean = unescape_string(yytext + 1, yyleng - 2);
+                  yylval.node = ast_string(clean, token_position());
+                  free(clean);
+                  RETURN_TOKEN(STRING);
+              }
 
-                column += yyleng;
-                return INT;
-            }
+{CHAR}        {
+                  int consumed = 0;
+                  char c = unescape_char(yytext + 1, &consumed);
+                  yylval.node = ast_char(c, token_position());
+                  RETURN_TOKEN(CHAR);
+              }
 
-{FLOAT}     {
-                char *end = NULL;
-                yylval.node = ast_float(strtod(yytext, &end));
+{RAW_STRING}  {
+                  char *clean = malloc((size_t)(yyleng - 1));
+                  if (!clean) {
+                      fputs("Fatal error: out of memory in lexer.\n", stderr);
+                      exit(EXIT_FAILURE);
+                  }
+                  memcpy(clean, yytext + 1, (size_t)(yyleng - 2));
+                  clean[yyleng - 2] = '\0';
+                  yylval.node = ast_string(clean, token_position());
+                  free(clean);
+                  RETURN_TOKEN(RAW_STRING);
+              }
 
-                printf("%-10d lexeme=\"%s\" value=%g @ %d:%d\n",
-                       FLOAT, yytext, value, line, column);
+{ID}          {
+                  yylval.node = ast_id(yytext, token_position());
+                  RETURN_TOKEN(ID);
+              }
 
-                column += yyleng;
-                return FLOAT;
-            }
+{SINGLE_LINE_COMMENT}   { /* ignored */ }
+{MULTILINE_COMMENT}     { /* ignored; YY_USER_ACTION updates line/column */ }
+{HSPACE}                { /* ignored */ }
+\n                      { /* ignored; YY_USER_ACTION updates line/column */ }
 
-{STRING}    { 
-                int len = strlen(yytext);
-                char* clean_string = malloc(len - 1);
-                if (!clean_string) memory_error();
+.             {
+                  fprintf(stderr,
+                          "Lexical error @ %d:%d: unexpected character '%s'\n",
+                          yylloc.first_line, yylloc.first_column, yytext);
+                  ++frontend_error_count;
+                  lexer_last_bad_char = 1;
+                  return BAD_CHAR;
+              }
 
-                strncpy(clean_string, yytext + 1, len - 2);
-                clean_string[len - 2] = '\0';
-
-                yylval.node = ast_string(clean_string);
-
-                free(clean_string);
-                return EMIT(STRING);
-            }
-{CHAR}      {
-                yylval.node = ast_char(yytext[1]);
-                return EMIT(CHAR); 
-            }
-
-{RAW_STRING} {
-                int len = strlen(yytext);
-                char* clean_string = malloc(len - 1);
-                if (!clean_string) memory_error();
-
-                strncpy(clean_string, yytext + 1, len - 2);
-                clean_string[len - 2] = '\0';
-
-                yylval.node = ast_string(clean_string);
-                free(clean_string);
-
-                emit(RAW_STRING, yytext, line, column);
-
-                for (int i = 0; i < yyleng; i++) {
-                    if (yytext[i] == '\n') {
-                        line++;
-                        column = 1;
-                    } else {
-                        column++;
-                    }
-                }
-
-                return RAW_STRING;
-             }
-
-{ID}        {
-
-                return EMIT(ID); 
-            }
-
-{SINGLE_LINE_COMMENT}   { column += yyleng; }
-{MULTILINE_COMMENT}     {
-                            for (int i = 0; i < yyleng; i++) {
-                                if (yytext[i] == '\n') {
-                                    line++;
-                                    column = 1;
-                                } else {
-                                    column++;
-                                }
-                            }
-                        }
-
-{HSPACE}    { column += yyleng; }
-\n          { line += 1; column = 1; }
-
-.           {
-                fprintf(stderr,
-                        "Erreur lexicale : inattended caracter '%s' @ %d:%d\n",
-                        yytext, line, column);
-                column += yyleng;
-                return EMIT(BAD_CHAR);
-            }
+<<EOF>>       {
+                  yylloc.first_line = yylloc.last_line = current_line;
+                  yylloc.first_column = yylloc.last_column = current_column;
+                  return 0;
+              }
 
 %%
-
-int main(void) {
-    yylex();
-    emit(YYEOF, "", line, column);
-    return EXIT_SUCCESS;
-}

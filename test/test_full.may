@@ -1,0 +1,80 @@
+program full_test;
+
+struct Point {
+    int x;
+    int y;
+};
+
+int add(int a, int b) {
+    return a + b;
+}
+
+float add(float a, float b) {
+    return a + b;
+}
+
+int factorial(int n) {
+    if (n <= 1) {
+        return 1;
+    }
+    return n * factorial(n - 1);
+}
+
+// Variables & type inference
+int a = 10;
+var b = 2.5;
+var mixed = a + b; // implicit cast int -> float
+const bool flag = true;
+string msg = "Hello, MAY!\n";
+string empty = null;
+
+print(msg);
+print(len(msg));
+print("\n");
+print(mixed);
+print("\n");
+
+// Shadowing in block scope
+{
+    var a = 99;
+    print(a);
+    print("\n");
+}
+print(a);
+print("\n");
+
+// Function overloading
+print(add(3, 4));
+print("\n");
+print(add(1.5, 2.5));
+print("\n");
+print(factorial(5));
+print("\n");
+
+// Struct & array
+Point p = Point{10, 20};
+print(p.x + p.y);
+print("\n");
+
+var arr = [10, 20, 30];
+print(arr[1]);
+print("\n");
+
+// Control flow
+int sum = 0;
+for (var i = 0; i < 5; i++) {
+    if (i == 2) {
+        continue;
+    }
+    sum += i;
+}
+print(sum);
+print("\n");
+
+switch (a) {
+    case 10:
+        print("ten\n");
+        break;
+    default:
+        print("other\n");
+}

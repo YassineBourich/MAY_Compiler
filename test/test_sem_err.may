@@ -1,0 +1,16 @@
+program sem_err_test;
+
+const int c = 5;
+c = 10;
+
+int x = 1;
+int x = 2;
+
+var arr = [1, 2, 3];
+int n = len(arr);
+
+int foo(int a) { return a; }
+float foo(int b) { return b; }
+
+var bad = 1 + "hello";
+var cascade = bad + 2;
